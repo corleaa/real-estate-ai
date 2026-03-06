@@ -1,12 +1,21 @@
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
 export async function POST(req: Request) {
   try {
+    const apiKey = process.env.OPENAI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "OPENAI_API_KEY lipsește." },
+        { status: 500 }
+      );
+    }
+
+    const openai = new OpenAI({
+      apiKey,
+    });
+
     const body = await req.json();
 
     const prompt = `
@@ -36,12 +45,12 @@ Generează:
 Răspunde STRICT JSON:
 
 {
-"title":"",
-"description":"",
-"bullets":[],
-"social":"",
-"scriptTikTok":"",
-"mesajWhatsApp":""
+  "title": "",
+  "description": "",
+  "bullets": [],
+  "social": "",
+  "scriptTikTok": "",
+  "mesajWhatsApp": ""
 }
 `;
 
@@ -51,16 +60,13 @@ Răspunde STRICT JSON:
     });
 
     let text = response.output_text;
+    text = text.replace(/```json/g, "").replace(/```/g, "").trim();
 
-// curățăm markdown-ul dacă apare
-text = text.replace(/```json/g, "").replace(/```/g, "").trim();
-
-const parsed = JSON.parse(text);
+    const parsed = JSON.parse(text);
 
     return NextResponse.json(parsed);
-
   } catch (error) {
-    console.error(error);
+    console.error("Generate route error:", error);
 
     return NextResponse.json(
       { error: "Nu s-a putut genera conținut." },
